@@ -10,11 +10,15 @@ class PlaceholderScreen extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.description,
+    this.actions = const [],
   });
 
   final IconData icon;
   final String title;
   final String description;
+
+  /// Optional buttons shown under the description.
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -52,6 +56,10 @@ class PlaceholderScreen extends StatelessWidget {
                   style: textTheme.bodyMedium,
                   textAlign: TextAlign.center,
                 ),
+                if (actions.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  ...actions,
+                ],
               ],
             ),
           ),

@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../core/permissions/photo_permission_service.dart';
 import '../core/widgets/placeholder_screen.dart';
+import '../features/gallery/data/gallery_repository.dart';
+import '../features/gallery/presentation/gallery_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 
 /// The frame around the whole app: the current screen plus the
 /// bottom navigation bar.
-///
-/// It is a StatefulWidget because it must remember which tab is selected,
-/// and redraw when that changes.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+  const AppShell({
+    super.key,
+    required this.permissionService,
+    required this.galleryRepository,
+  });
+
+  final PhotoPermissionService permissionService;
+  final GalleryRepository galleryRepository;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -20,36 +27,36 @@ class _AppShellState extends State<AppShell> {
   // 3 = Settings. The order matches the destinations list below.
   int _currentIndex = 0;
 
-  // One screen per tab, in the same order as the destinations.
-  static const List<Widget> _screens = [
-    HomeScreen(),
-    PlaceholderScreen(
-      icon: Icons.photo_library_outlined,
-      title: 'Gallery',
-      description: 'Your photos will appear here in a future milestone.',
-    ),
-    PlaceholderScreen(
-      icon: Icons.screenshot_outlined,
-      title: 'Screenshots',
-      description:
-          'Your screenshots will be sorted here in a future milestone.',
-    ),
-    PlaceholderScreen(
-      icon: Icons.settings_outlined,
-      title: 'Settings',
-      description: 'App preferences will live here in a future milestone.',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // Show only the screen for the selected tab.
-      body: _screens[_currentIndex],
+      // IndexedStack keeps every tab alive and only shows the selected one,
+      // so the Gallery keeps its loaded photos when you switch tabs.
+      body: IndexedStack(
+        index: _currentIndex,
+        children: [
+          const HomeScreen(),
+          GalleryScreen(
+            permissionService: widget.permissionService,
+            repository: widget.galleryRepository,
+          ),
+          const PlaceholderScreen(
+            icon: Icons.screenshot_outlined,
+            title: 'Screenshots',
+            description:
+                'Your screenshots will be sorted here in a future milestone.',
+          ),
+          const PlaceholderScreen(
+            icon: Icons.settings_outlined,
+            title: 'Settings',
+            description:
+                'App preferences will live here in a future milestone.',
+          ),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (int index) {
-          // setState tells Flutter "something changed, rebuild me".
           setState(() {
             _currentIndex = index;
           });

@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:snapsort/app/app.dart';
 import 'package:snapsort/core/widgets/placeholder_screen.dart';
 import 'package:snapsort/features/home/presentation/feature_card.dart';
+import 'fakes/fake_gallery_repository.dart';
+import 'fakes/fake_photo_permission_service.dart';
 
 /// Starts the app on a phone-sized screen (360 x 800 logical pixels).
 ///
@@ -16,7 +18,14 @@ Future<void> pumpApp(WidgetTester tester) async {
   addTearDown(tester.view.resetPhysicalSize);
   addTearDown(tester.view.resetDevicePixelRatio);
 
-  await tester.pumpWidget(const SnapSortApp());
+  await tester.pumpWidget(
+    SnapSortApp(
+      permissionService: FakePhotoPermissionService(),
+      galleryRepository: FakeGalleryRepository(),
+    ),
+  );
+  // Lets the Gallery tab finish its (fake) permission check and loading.
+  await tester.pumpAndSettle();
 }
 
 /// Taps a bottom navigation tab by its label.
@@ -97,23 +106,19 @@ void main() {
         // Make the screen short (360 x about 333 logical pixels).
         tester.view.physicalSize = const Size(1080, 1000);
 
-        await tapTab(tester, 'Gallery');
+        await tapTab(tester, 'Settings');
 
         expect(tester.takeException(), isNull);
         expect(find.byType(SingleChildScrollView), findsOneWidget);
       });
     });
 
-    testWidgets('opens the Gallery placeholder', (tester) async {
+    testWidgets('opens the Gallery screen', (tester) async {
       await pumpApp(tester);
 
       await tapTab(tester, 'Gallery');
 
-      expect(find.byType(PlaceholderScreen), findsOneWidget);
-      expect(
-        find.text('Your photos will appear here in a future milestone.'),
-        findsOneWidget,
-      );
+      expect(find.text('Loaded 3 photos'), findsOneWidget);
       expect(find.text('Welcome to SnapSort'), findsNothing);
     });
 
