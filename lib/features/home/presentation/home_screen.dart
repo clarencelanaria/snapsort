@@ -11,6 +11,10 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final accent = Theme.of(context).colorScheme.primary;
+    // How much the user has enlarged text in Android settings.
+    // We divide by 14 to turn "a scaled 14px font" into a plain multiplier.
+    final textScaler = MediaQuery.textScalerOf(context);
+    final isLargeText = textScaler.scale(14) / 14 > 1.1;
 
     return Scaffold(
       appBar: AppBar(
@@ -18,9 +22,13 @@ class HomeScreen extends StatelessWidget {
           children: [
             Icon(Icons.auto_awesome_mosaic, color: accent),
             const SizedBox(width: 10),
-            const Text(
-              'SnapSort',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            const Flexible(
+              child: Text(
+                'SnapSort',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
@@ -47,12 +55,22 @@ class HomeScreen extends StatelessWidget {
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: sampleFeatures.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 14,
-                childAspectRatio: 0.85,
-              ),
+              gridDelegate: isLargeText
+                  // Large text: one wide column. Each card's height is the
+                  // fixed parts (padding, icon, gaps = 92) plus room for a
+                  // title and a two-line description, scaled with the text.
+                  ? SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 1,
+                      mainAxisSpacing: 14,
+                      mainAxisExtent: 92 + textScaler.scale(84),
+                    )
+                  // Normal text: unchanged two-column layout.
+                  : const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 14,
+                      mainAxisSpacing: 14,
+                      childAspectRatio: 0.85,
+                    ),
               itemBuilder: (context, index) {
                 return FeatureCard(item: sampleFeatures[index]);
               },

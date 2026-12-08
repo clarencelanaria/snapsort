@@ -31,6 +31,14 @@ Future<void> tapTab(WidgetTester tester, String label) async {
   await tester.pumpAndSettle();
 }
 
+/// Starts the app with the user's text size enlarged, like the Android
+/// "Font size" setting.
+Future<void> pumpAppWithTextScale(WidgetTester tester, double scale) async {
+  tester.platformDispatcher.textScaleFactorTestValue = scale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  await pumpApp(tester);
+}
+
 void main() {
   group('Home screen', () {
     testWidgets('shows the header and welcome section', (tester) async {
@@ -70,6 +78,30 @@ void main() {
       // The home screen is visible; no placeholder screen is showing.
       expect(find.text('Welcome to SnapSort'), findsOneWidget);
       expect(find.byType(PlaceholderScreen), findsNothing);
+    });
+    group('Large text', () {
+      testWidgets('home screen does not overflow at 2x text size', (
+        tester,
+      ) async {
+        await pumpAppWithTextScale(tester, 2.0);
+
+        // Layout overflows are reported as exceptions during the test.
+        expect(tester.takeException(), isNull);
+        expect(find.byType(FeatureCard), findsNWidgets(4));
+      });
+
+      testWidgets('placeholder scrolls on a short screen with large text', (
+        tester,
+      ) async {
+        await pumpAppWithTextScale(tester, 2.0);
+        // Make the screen short (360 x about 333 logical pixels).
+        tester.view.physicalSize = const Size(1080, 1000);
+
+        await tapTab(tester, 'Gallery');
+
+        expect(tester.takeException(), isNull);
+        expect(find.byType(SingleChildScrollView), findsOneWidget);
+      });
     });
 
     testWidgets('opens the Gallery placeholder', (tester) async {

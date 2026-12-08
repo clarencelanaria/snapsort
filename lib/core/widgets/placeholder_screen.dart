@@ -23,9 +23,11 @@ class PlaceholderScreen extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
+        // Center keeps short content in the middle; SingleChildScrollView
+        // lets tall content (large text, landscape) scroll instead of overflow.
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
