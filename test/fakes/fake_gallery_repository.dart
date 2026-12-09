@@ -10,22 +10,17 @@ class FakeGalleryRepository implements GalleryRepository {
   final int photoCount;
   final bool shouldFail;
 
+  /// Every page number the app asked for, in order.
+  final List<int> requestedPages = [];
+
   @override
   Future<List<GalleryPhoto>> loadPage({
     required int page,
     int pageSize = defaultPageSize,
   }) async {
     if (shouldFail) throw Exception('fake failure');
-    if (page > 0) return []; // only one page of fake photos
-    return List.generate(
-      photoCount,
-      (i) => GalleryPhoto(
-        id: 'photo-$i',
-        createdAt: DateTime(2026, 1, 1).add(Duration(days: i)),
-        width: 1000,
-        height: 1000,
-      ),
-    );
+    requestedPages.add(page);
+    return _makePhotos('photo', photoCount, page, pageSize);
   }
 
   @override
@@ -33,4 +28,24 @@ class FakeGalleryRepository implements GalleryRepository {
     GalleryPhoto photo, {
     int size = 300,
   }) async => null;
+
+  List<GalleryPhoto> _makePhotos(
+    String prefix,
+    int total,
+    int page,
+    int pageSize,
+  ) {
+    final start = page * pageSize;
+    if (start >= total) return [];
+    final end = start + pageSize < total ? start + pageSize : total;
+    return [
+      for (var i = start; i < end; i++)
+        GalleryPhoto(
+          id: '$prefix-$i',
+          createdAt: DateTime(2026, 1, 1).add(Duration(days: i)),
+          width: 1000,
+          height: 1000,
+        ),
+    ];
+  }
 }

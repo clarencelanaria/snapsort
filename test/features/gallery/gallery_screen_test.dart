@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:snapsort/app/theme.dart';
 import 'package:snapsort/core/permissions/photo_permission_service.dart';
 import 'package:snapsort/features/gallery/presentation/gallery_screen.dart';
+import 'package:snapsort/features/gallery/presentation/photo_tile.dart';
 
 import '../../fakes/fake_gallery_repository.dart';
 import '../../fakes/fake_photo_permission_service.dart';
@@ -25,10 +26,12 @@ Future<void> pumpGallery(
 }
 
 void main() {
-  testWidgets('loads photos when access is already granted', (tester) async {
+  testWidgets('shows photo tiles when access is already granted', (
+    tester,
+  ) async {
     await pumpGallery(tester, permission: FakePhotoPermissionService());
 
-    expect(find.text('Loaded 3 photos'), findsOneWidget);
+    expect(find.byType(PhotoTile), findsNWidgets(3));
     expect(find.text('Allow photo access'), findsNothing);
   });
 
@@ -40,14 +43,14 @@ void main() {
       ),
     );
 
-    expect(find.text('Loaded 3 photos'), findsOneWidget);
+    expect(find.byType(PhotoTile), findsNWidgets(3));
     expect(
       find.text('You allowed access to selected photos only.'),
       findsOneWidget,
     );
   });
 
-  testWidgets('asks for permission when denied, then loads photos', (
+  testWidgets('asks for permission when denied, then shows photos', (
     tester,
   ) async {
     final permission = FakePhotoPermissionService(
@@ -61,7 +64,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(permission.requestCount, 1);
-    expect(find.text('Loaded 3 photos'), findsOneWidget);
+    expect(find.byType(PhotoTile), findsNWidgets(3));
   });
 
   testWidgets('offers Settings when the request is denied', (tester) async {
@@ -93,6 +96,35 @@ void main() {
     );
 
     expect(find.text('Try again'), findsOneWidget);
-    expect(find.text('Loaded 3 photos'), findsNothing);
+    expect(find.byType(PhotoTile), findsNothing);
+  });
+
+  testWidgets('shows a message when there are no photos', (tester) async {
+    await pumpGallery(
+      tester,
+      permission: FakePhotoPermissionService(),
+      repository: FakeGalleryRepository(photoCount: 0),
+    );
+
+    expect(find.text('No photos found.'), findsOneWidget);
+  });
+
+  testWidgets('loads the next page when scrolling near the bottom', (
+    tester,
+  ) async {
+    final repository = FakeGalleryRepository(photoCount: 150);
+    await pumpGallery(
+      tester,
+      permission: FakePhotoPermissionService(),
+      repository: repository,
+    );
+
+    // Only the first page is requested at the start.
+    expect(repository.requestedPages, [0]);
+
+    await tester.drag(find.byType(GridView), const Offset(0, -5000));
+    await tester.pumpAndSettle();
+
+    expect(repository.requestedPages, contains(1));
   });
 }

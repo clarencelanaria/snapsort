@@ -6,6 +6,7 @@ import 'package:snapsort/core/widgets/placeholder_screen.dart';
 import 'package:snapsort/features/home/presentation/feature_card.dart';
 import 'fakes/fake_gallery_repository.dart';
 import 'fakes/fake_photo_permission_service.dart';
+import 'package:snapsort/features/gallery/presentation/photo_tile.dart';
 
 /// Starts the app on a phone-sized screen (360 x 800 logical pixels).
 ///
@@ -118,7 +119,7 @@ void main() {
 
       await tapTab(tester, 'Gallery');
 
-      expect(find.text('Loaded 3 photos'), findsOneWidget);
+      expect(find.byType(PhotoTile), findsNWidgets(3));
       expect(find.text('Welcome to SnapSort'), findsNothing);
     });
 

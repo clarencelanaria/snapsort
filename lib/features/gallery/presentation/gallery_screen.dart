@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/permissions/photo_permission_service.dart';
 import '../../../core/widgets/placeholder_screen.dart';
-import '../data/gallery_photo.dart';
 import '../data/gallery_repository.dart';
+import 'photo_grid.dart';
 
 /// The Gallery tab. It decides what to show based on photo permission:
 /// a spinner while checking, a request screen when access is missing,
-/// and the photos once access is granted.
+/// and the photo grid once access is granted.
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({
     super.key,
@@ -29,10 +29,6 @@ class _GalleryScreenState extends State<GalleryScreen>
 
   // True after the user has pressed Allow and still ended up without access.
   bool _askedAndDenied = false;
-
-  List<GalleryPhoto> _photos = const [];
-  bool _loaded = false;
-  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -63,7 +59,6 @@ class _GalleryScreenState extends State<GalleryScreen>
     // The screen may have been closed while we were waiting.
     if (!mounted) return;
     setState(() => _status = status);
-    if (status != PhotoPermissionStatus.denied) await _loadPhotos();
   }
 
   Future<void> _requestPermission() async {
@@ -73,25 +68,6 @@ class _GalleryScreenState extends State<GalleryScreen>
       _status = status;
       _askedAndDenied = status == PhotoPermissionStatus.denied;
     });
-    if (status != PhotoPermissionStatus.denied) await _loadPhotos();
-  }
-
-  Future<void> _loadPhotos() async {
-    setState(() {
-      _loadFailed = false;
-      _loaded = false;
-    });
-    try {
-      final photos = await widget.repository.loadPage(page: 0);
-      if (!mounted) return;
-      setState(() {
-        _photos = photos;
-        _loaded = true;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loadFailed = true);
-    }
   }
 
   @override
@@ -127,64 +103,36 @@ class _GalleryScreenState extends State<GalleryScreen>
 
     return Scaffold(
       appBar: AppBar(title: const Text('Gallery')),
-      body: _buildPhotos(status),
+      body: Column(
+        children: [
+          if (status == PhotoPermissionStatus.limited)
+            const _LimitedAccessNote(),
+          Expanded(
+            // The key keeps the grid (and its scroll position) alive if the
+            // note above appears or disappears.
+            key: const ValueKey('gallery-grid'),
+            child: PhotoGrid(
+              loadPage: (page) => widget.repository.loadPage(page: page),
+              loadThumbnail: (photo) => widget.repository.loadThumbnail(photo),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildPhotos(PhotoPermissionStatus status) {
-    final textTheme = Theme.of(context).textTheme;
+/// A small banner explaining Android 14's "selected photos only" mode.
+class _LimitedAccessNote extends StatelessWidget {
+  const _LimitedAccessNote();
 
-    if (_loadFailed) {
-      return Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                "Couldn't load your photos.",
-                style: textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _loadPhotos,
-                child: const Text('Try again'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    if (!_loaded) {
-      return const Center(child: CircularProgressIndicator());
-    }
-
-    // Temporary content: Step 6 replaces this with the thumbnail grid.
-    final count = _photos.length;
-    final noun = count == 1 ? 'photo' : 'photos';
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Loaded $count $noun',
-              style: textTheme.headlineMedium,
-              textAlign: TextAlign.center,
-            ),
-            if (status == PhotoPermissionStatus.limited) ...[
-              const SizedBox(height: 12),
-              Text(
-                'You allowed access to selected photos only.',
-                style: textTheme.bodyMedium,
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ],
-        ),
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Text(
+        'You allowed access to selected photos only.',
+        style: Theme.of(context).textTheme.bodyMedium,
       ),
     );
   }
