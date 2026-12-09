@@ -5,9 +5,14 @@ import 'package:snapsort/features/gallery/data/gallery_repository.dart';
 
 /// Pretend photos for tests.
 class FakeGalleryRepository implements GalleryRepository {
-  FakeGalleryRepository({this.photoCount = 3, this.shouldFail = false});
+  FakeGalleryRepository({
+    this.photoCount = 3,
+    this.screenshotCount = 2,
+    this.shouldFail = false,
+  });
 
   final int photoCount;
+  final int screenshotCount;
   final bool shouldFail;
 
   /// Every page number the app asked for, in order.
@@ -21,6 +26,15 @@ class FakeGalleryRepository implements GalleryRepository {
     if (shouldFail) throw Exception('fake failure');
     requestedPages.add(page);
     return _makePhotos('photo', photoCount, page, pageSize);
+  }
+
+  @override
+  Future<List<GalleryPhoto>> loadScreenshotsPage({
+    required int page,
+    int pageSize = defaultPageSize,
+  }) async {
+    if (shouldFail) throw Exception('fake failure');
+    return _makePhotos('shot', screenshotCount, page, pageSize);
   }
 
   @override

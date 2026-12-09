@@ -16,6 +16,13 @@ abstract class GalleryRepository {
     int pageSize = defaultPageSize,
   });
 
+  /// Loads one page of screenshots, newest first, in the same way as
+  /// [loadPage]. Page 0 is the newest.
+  Future<List<GalleryPhoto>> loadScreenshotsPage({
+    required int page,
+    int pageSize = defaultPageSize,
+  });
+
   /// Loads a small square preview image (JPEG bytes) for one photo.
   /// Returns null if the photo can't be read, for example if it was deleted.
   Future<Uint8List?> loadThumbnail(GalleryPhoto photo, {int size = 300});
