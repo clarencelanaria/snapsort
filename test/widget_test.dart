@@ -123,18 +123,13 @@ void main() {
       expect(find.text('Welcome to SnapSort'), findsNothing);
     });
 
-    testWidgets('opens the Screenshots placeholder', (tester) async {
+    testWidgets('opens the Screenshots screen', (tester) async {
       await pumpApp(tester);
 
       await tapTab(tester, 'Screenshots');
 
-      expect(find.byType(PlaceholderScreen), findsOneWidget);
-      expect(
-        find.text(
-          'Your screenshots will be sorted here in a future milestone.',
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(PhotoTile), findsNWidgets(2));
+      expect(find.text('Welcome to SnapSort'), findsNothing);
     });
 
     testWidgets('opens the Settings placeholder', (tester) async {

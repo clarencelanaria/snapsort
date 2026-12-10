@@ -5,6 +5,7 @@ import '../core/widgets/placeholder_screen.dart';
 import '../features/gallery/data/gallery_repository.dart';
 import '../features/gallery/presentation/gallery_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/screenshots/presentation/screenshots_screen.dart';
 
 /// The frame around the whole app: the current screen plus the
 /// bottom navigation bar.
@@ -27,38 +28,51 @@ class _AppShellState extends State<AppShell> {
   // 3 = Settings. The order matches the destinations list below.
   int _currentIndex = 0;
 
+  // Tabs the user has opened at least once. Unvisited tabs are not built,
+  // so nothing runs (no permission check, no photo loading) until needed.
+  final Set<int> _visited = {0};
+
+  Widget _buildTab(int index) {
+    // An empty box stands in for tabs that haven't been opened yet.
+    if (!_visited.contains(index)) return const SizedBox.shrink();
+
+    switch (index) {
+      case 0:
+        return const HomeScreen();
+      case 1:
+        return GalleryScreen(
+          permissionService: widget.permissionService,
+          repository: widget.galleryRepository,
+        );
+      case 2:
+        return ScreenshotsScreen(
+          permissionService: widget.permissionService,
+          repository: widget.galleryRepository,
+        );
+      default:
+        return const PlaceholderScreen(
+          icon: Icons.settings_outlined,
+          title: 'Settings',
+          description: 'App preferences will live here in a future milestone.',
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // IndexedStack keeps every tab alive and only shows the selected one,
-      // so the Gallery keeps its loaded photos when you switch tabs.
+      // IndexedStack keeps visited tabs alive and shows only the selected
+      // one, so each tab keeps its loaded photos and scroll position.
       body: IndexedStack(
         index: _currentIndex,
-        children: [
-          const HomeScreen(),
-          GalleryScreen(
-            permissionService: widget.permissionService,
-            repository: widget.galleryRepository,
-          ),
-          const PlaceholderScreen(
-            icon: Icons.screenshot_outlined,
-            title: 'Screenshots',
-            description:
-                'Your screenshots will be sorted here in a future milestone.',
-          ),
-          const PlaceholderScreen(
-            icon: Icons.settings_outlined,
-            title: 'Settings',
-            description:
-                'App preferences will live here in a future milestone.',
-          ),
-        ],
+        children: [for (var i = 0; i < 4; i++) _buildTab(i)],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (int index) {
           setState(() {
             _currentIndex = index;
+            _visited.add(index);
           });
         },
         destinations: const [
